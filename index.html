@@ -1,0 +1,2081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Restaurant Roulette</title>
+<meta name="theme-color" content="#0d316b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Roulette">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #F5F5F7;
+    --surface: #FFFFFF;
+    --surface-secondary: #EFEFF4;
+    --text: #111827;
+    --text-secondary: #6B7280;
+    --border: rgba(0, 0, 0, 0.08);
+    --accent: #2563EB;
+    --accent-soft: #EFF6FF;
+    --cta-bg: #0d316b;
+    --cta-text: #FFFFFF;
+    --success: #059669;
+    --success-soft: #ECFDF5;
+    --warning: #D97706;
+    --warning-soft: #FFFBEB;
+    --danger: #DC2626;
+    --danger-soft: #FEF2F2;
+    --card-radius: 18px;
+    --pill-radius: 999px;
+    --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.04);
+    --shadow-float: 0 10px 28px rgba(13, 49, 107, 0.25);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100dvh;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    max-width: 480px;
+    margin: 0 auto;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* Fixed Top Area */
+  .top-chrome {
+    flex-shrink: 0;
+    padding: 16px 18px 10px 18px;
+    background: rgba(245, 245, 247, 0.88);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    z-index: 20;
+  }
+
+  header {
+    margin-bottom: 14px;
+  }
+
+  header h1 {
+    font-size: 1.65rem;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  /* Meal Segmented Control */
+  .segmented-control {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--surface-secondary);
+    padding: 3px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+  }
+
+  .seg-btn {
+    border: none;
+    background: transparent;
+    padding: 7px 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  }
+
+  /* Filter Pills Row */
+  .filter-pills {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .dropdown {
+    position: relative;
+  }
+
+  .pill-btn {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--pill-radius);
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+    transition: all 0.15s ease;
+  }
+
+  .pill-btn.active-filter {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+  }
+
+  .dropdown-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 235px;
+    max-height: 310px;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.14);
+    z-index: 100;
+    padding: 0 8px 8px 8px;
+  }
+
+  .dropdown:last-child .dropdown-menu {
+    left: auto;
+    right: 0;
+  }
+
+  .dropdown.open .dropdown-menu {
+    display: block;
+  }
+
+  .dropdown-actions {
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 6px 8px 6px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 4px;
+    z-index: 2;
+  }
+
+  .bulk-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 2px 4px;
+  }
+
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 6px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .dropdown-item:hover {
+    background: var(--bg);
+  }
+
+  .dropdown-item input {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--accent);
+  }
+
+  /* Utility Sub-bar */
+  .utility-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    padding: 2px 2px 10px 2px;
+  }
+
+  .toggle-recent {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .toggle-recent input {
+    accent-color: var(--accent);
+    width: 15px;
+    height: 15px;
+  }
+
+  .text-action {
+    color: var(--accent);
+    background: none;
+    border: none;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  /* Mode Switcher */
+  .mode-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--surface-secondary);
+    padding: 3px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+  }
+
+  .mode-tab {
+    border: none;
+    background: transparent;
+    padding: 8px 4px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .mode-tab.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  }
+
+  /* Status Prompt */
+  .status-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    padding: 2px 2px 0 2px;
+  }
+
+  /* Scrollable Middle Area */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 18px 105px 18px;
+  }
+
+  .card-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Wallet / Airbnb Style Cards */
+  .rest-card {
+    background: var(--surface);
+    border-radius: var(--card-radius);
+    padding: 15px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: var(--shadow-card);
+    border: 1.5px solid transparent;
+    transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease, border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .rest-card:active {
+    transform: scale(0.98);
+  }
+
+  .rest-card.eliminated {
+    opacity: 0.38;
+    background: rgba(255, 255, 255, 0.55);
+    box-shadow: none;
+  }
+
+  .rest-card.eliminated h3 {
+    text-decoration: line-through;
+  }
+
+  .rest-card.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .rest-info {
+    flex: 1;
+    min-width: 0;
+    padding-right: 12px;
+  }
+
+  .rest-info h3 {
+    margin: 0 0 4px 0;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text);
+  }
+
+  .meta-line {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .badge-inline {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+
+  .badge-recent {
+    background: var(--warning-soft);
+    color: var(--warning);
+  }
+
+  .badge-note {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .card-indicator {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    background: var(--bg);
+    color: var(--text-secondary);
+    transition: all 0.15s ease;
+  }
+
+  .rest-card.selected .card-indicator {
+    background: var(--accent);
+    color: #FFFFFF;
+  }
+
+  /* 1v1 Bracket Cards */
+  .matchup-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 8px;
+  }
+
+  .vs-pill {
+    align-self: center;
+    background: var(--surface-secondary);
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 4px 12px;
+    border-radius: var(--pill-radius);
+  }
+
+  .matchup-card {
+    background: var(--surface);
+    border-radius: 22px;
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: var(--shadow-card);
+    border: 1.5px solid transparent;
+    transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.15s ease;
+  }
+
+  .matchup-card:active {
+    transform: scale(0.98);
+    border-color: var(--accent);
+  }
+
+  .matchup-card h3 {
+    margin: 0 0 8px 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .matchup-card .meta-line {
+    justify-content: center;
+  }
+
+  /* Roulette Spin Animation Overlay */
+  .roulette-stage {
+    background: var(--surface);
+    border-radius: 24px;
+    padding: 36px 22px;
+    text-align: center;
+    box-shadow: var(--shadow-card);
+    margin-top: 12px;
+    border: 1.5px solid var(--border);
+  }
+
+  .roulette-label {
+    font-size: 0.76rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 18px;
+  }
+
+  .roulette-slot {
+    background: var(--bg);
+    border-radius: 18px;
+    padding: 24px 16px;
+    min-height: 112px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border: 2px solid var(--cta-bg);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.04);
+    transition: transform 0.08s ease;
+  }
+
+  .roulette-slot.tick {
+    transform: scale(1.02);
+  }
+
+  .roulette-slot h2 {
+    margin: 0 0 6px 0;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .roulette-slot .meta-line {
+    justify-content: center;
+  }
+
+  /* Winner Card */
+  .winner-sheet {
+    background: var(--surface);
+    border-radius: 24px;
+    padding: 28px 20px;
+    text-align: center;
+    box-shadow: var(--shadow-card);
+    margin-top: 6px;
+    animation: winnerPop 0.38s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+  }
+
+  @keyframes winnerPop {
+    0% {
+      opacity: 0;
+      transform: scale(0.92) translateY(8px);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  .winner-eyebrow {
+    display: inline-block;
+    background: var(--success-soft);
+    color: var(--success);
+    font-weight: 800;
+    font-size: 0.74rem;
+    padding: 5px 12px;
+    border-radius: var(--pill-radius);
+    margin-bottom: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .winner-sheet h2 {
+    margin: 0 0 8px 0;
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .winner-sheet .meta-line {
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+
+  .winner-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn-maps {
+    display: block;
+    background: var(--cta-bg);
+    color: var(--cta-text);
+    text-decoration: none;
+    padding: 15px;
+    border-radius: var(--pill-radius);
+    font-weight: 700;
+    font-size: 0.95rem;
+    transition: transform 0.14s ease;
+  }
+
+  .btn-maps:active {
+    transform: scale(0.98);
+  }
+
+  .btn-ghost {
+    background: var(--bg);
+    color: var(--text);
+    border: none;
+    padding: 14px;
+    border-radius: var(--pill-radius);
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: transform 0.14s ease;
+  }
+
+  .btn-ghost:active {
+    transform: scale(0.98);
+  }
+
+  .btn-ghost.marked {
+    background: var(--success-soft);
+    color: var(--success);
+  }
+
+  /* Floating Bottom CTA */
+  .bottom-dock {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 14px 18px calc(18px + env(safe-area-inset-bottom)) 18px;
+    background: linear-gradient(to top, rgba(245,245,247,1) 65%, rgba(245,245,247,0));
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .btn-cta {
+    pointer-events: auto;
+    width: 100%;
+    background: var(--cta-bg);
+    color: var(--cta-text);
+    border: none;
+    border-radius: var(--pill-radius);
+    padding: 16px;
+    font-size: 0.98rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    box-shadow: var(--shadow-float);
+    transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.15s ease;
+  }
+
+  .btn-cta:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .btn-cta:disabled {
+    opacity: 0.35;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 44px 20px;
+    background: var(--surface);
+    border-radius: var(--card-radius);
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  /* ===== Manage spots (add / edit / delete) ===== */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .manage-btn {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--pill-radius);
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+  }
+
+  .manage-btn.dirty::after {
+    content: "";
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--warning);
+    border: 2px solid var(--bg);
+  }
+
+  .hidden { display: none !important; }
+
+  .sheet {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: var(--bg);
+    justify-content: center;
+  }
+
+  .sheet.open { display: flex; }
+
+  .sheet-inner {
+    width: 100%;
+    max-width: 480px;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sheet-head {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(12px + env(safe-area-inset-top)) 18px 10px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(245, 245, 247, 0.92);
+  }
+
+  .sheet-head h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .head-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 0.95rem;
+    font-weight: 600;
+    padding: 10px 4px;
+    min-width: 60px;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .head-btn.strong { font-weight: 800; text-align: right; }
+
+  .sheet-body {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 18px calc(36px + env(safe-area-inset-bottom)) 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn-primary {
+    background: var(--cta-bg);
+    color: var(--cta-text);
+    border: none;
+    border-radius: var(--pill-radius);
+    padding: 15px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.14s ease;
+  }
+
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary.danger { background: var(--danger); }
+  .danger-text { color: var(--danger) !important; }
+
+  .field {
+    width: 100%;
+    font: inherit;
+    font-size: 16px;
+    padding: 13px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .field:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  }
+
+  select.field {
+    padding-right: 38px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+
+  .field-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin: 8px 2px -4px 2px;
+  }
+
+  .price-seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--surface-secondary);
+    padding: 3px;
+    border-radius: 12px;
+  }
+
+  .price-seg label { position: relative; display: block; }
+
+  .price-seg input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .price-seg span {
+    display: block;
+    text-align: center;
+    padding: 10px 4px;
+    border-radius: 9px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .price-seg input:checked + span {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  }
+
+  .meal-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .check-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .check-chip input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--accent);
+  }
+
+  .form-error {
+    color: var(--danger);
+    font-size: 0.85rem;
+    font-weight: 600;
+    min-height: 1.1em;
+    margin: 2px 2px 0 2px;
+  }
+
+  .manage-count {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin: 0 2px;
+  }
+
+  .manage-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .manage-row {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 11px 12px 11px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .manage-info { flex: 1; min-width: 0; }
+
+  .manage-name {
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: -0.01em;
+  }
+
+  .manage-meta {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  .manage-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  .row-btn {
+    background: var(--bg);
+    border: none;
+    border-radius: var(--pill-radius);
+    padding: 9px 13px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent);
+    cursor: pointer;
+  }
+
+  .row-btn.danger { color: var(--danger); }
+
+  .data-card {
+    background: var(--surface);
+    border-radius: var(--card-radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .data-card h3 { margin: 0; font-size: 1rem; font-weight: 800; }
+
+  .data-card .hint {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+
+  .data-card .hint strong { color: var(--warning); }
+
+  .dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background: rgba(0, 0, 0, 0.38);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .dialog {
+    background: var(--surface);
+    border-radius: 22px;
+    padding: 22px;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  }
+
+  .dialog h3 { margin: 0 0 8px 0; font-size: 1.1rem; font-weight: 800; }
+  .dialog p { margin: 0 0 18px 0; font-size: 0.9rem; line-height: 1.45; color: var(--text-secondary); }
+  .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(28px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    background: #111827;
+    color: #FFFFFF;
+    padding: 11px 18px;
+    border-radius: var(--pill-radius);
+    font-size: 0.85rem;
+    font-weight: 600;
+    max-width: 90vw;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 400;
+  }
+
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Static Top Chrome -->
+  <div class="top-chrome">
+    <header class="app-header">
+      <h1>Restaurant Roulette</h1>
+      <button class="manage-btn" id="manage-btn" onclick="openManage()" aria-label="Add, edit or delete restaurants">Manage</button>
+    </header>
+
+    <!-- Meal Filter -->
+    <div class="segmented-control">
+      <button class="seg-btn active" data-meal="all" onclick="setMeal('all')">All Meals</button>
+      <button class="seg-btn" data-meal="lunch" onclick="setMeal('lunch')">Lunch</button>
+      <button class="seg-btn" data-meal="dinner" onclick="setMeal('dinner')">Dinner</button>
+    </div>
+
+    <!-- Dropdown Filter Pills -->
+    <div class="filter-pills">
+      <div class="dropdown" id="dd-cuisine">
+        <button class="pill-btn" onclick="toggleDropdown('dd-cuisine')">
+          <span>Cuisine</span> <span>▾</span>
+        </button>
+        <div class="dropdown-menu" id="menu-cuisine" data-dyn></div>
+      </div>
+
+      <div class="dropdown" id="dd-zone">
+        <button class="pill-btn" onclick="toggleDropdown('dd-zone')">
+          <span>Area</span> <span>▾</span>
+        </button>
+        <div class="dropdown-menu" id="menu-zone" data-dyn></div>
+      </div>
+
+      <div class="dropdown" id="dd-price">
+        <button class="pill-btn" onclick="toggleDropdown('dd-price')">
+          <span>Price</span> <span>▾</span>
+        </button>
+        <div class="dropdown-menu" id="menu-price" data-dyn></div>
+      </div>
+    </div>
+
+    <div class="utility-row">
+      <label class="toggle-recent">
+        <input type="checkbox" id="hide-recent-cb" onchange="applyFilters()">
+        Hide recent visits
+      </label>
+      <button class="text-action" onclick="resetAllFilters()">Reset all</button>
+    </div>
+
+    <!-- Mode Switcher -->
+    <div class="mode-bar">
+      <button class="mode-tab active" data-mode="veto" onclick="setMode('veto')">Veto & Spin</button>
+      <button class="mode-tab" data-mode="bracket" onclick="setMode('bracket')">1v1 Bracket</button>
+      <button class="mode-tab" data-mode="531" onclick="setMode('531')">5 - 3 - 1</button>
+    </div>
+
+    <!-- Dynamic Instruction Line -->
+    <div class="status-line" id="status-line" data-dyn></div>
+  </div>
+
+  <!-- Scrollable Restaurant List Area -->
+  <div class="scroll-area" id="scroll-area" data-dyn></div>
+
+  <!-- Floating Bottom Action Button -->
+  <div class="bottom-dock" id="bottom-dock" data-dyn></div>
+</div>
+
+<div class="sheet" id="manage-root" data-dyn></div>
+<div id="dialog-root" data-dyn></div>
+<div class="toast" id="toast" data-dyn></div>
+
+<script>
+/*DATA_START*/
+const EMBEDDED = {
+  savedAt: 0,
+  restaurants: [
+  { id: 2,  name: "Mum Foods",                       cuisine: "BBQ",                zone: "East Austin",          price: "$$",  lunch: true,  dinner: false, note: "Closes at 3pm" },
+  { id: 3,  name: "KG BBQ",                          cuisine: "BBQ",                zone: "East Austin",          price: "$$",  lunch: true,  dinner: true,  note: "Closed Mon–Wed" },
+  { id: 4,  name: "The Peached Tortilla",            cuisine: "Asian",              zone: "Central / North Loop", price: "$$",  lunch: true,  dinner: true,  note: "Closed Mon" },
+  { id: 5,  name: "Titaya's Thai Cuisine",           cuisine: "Asian",              zone: "Central / North Loop", price: "$$",  lunch: true,  dinner: true,  note: "Closed Tue" },
+  { id: 6,  name: "Loudmouth",                       cuisine: "Pizza & Italian",    zone: "East Austin",          price: "$$",  lunch: true,  dinner: true,  note: "Lunch Fri–Sun only" },
+  { id: 7,  name: "Feral Pizza",                     cuisine: "Pizza & Italian",    zone: "Central / North Loop", price: "$$",  lunch: false, dinner: true,  note: "Thu–Sun 4–8pm" },
+  { id: 8,  name: "Oddwood Brewing",                 cuisine: "Pizza & Italian",    zone: "East Austin",          price: "$$",  lunch: true,  dinner: true,  note: "Lunch Fri–Sun only" },
+  { id: 9,  name: "Home Slice Pizza (North Loop)",   cuisine: "Pizza & Italian",    zone: "Central / North Loop", price: "$$",  lunch: true,  dinner: true,  note: "" },
+  { id: 10, name: "El Chilito",                      cuisine: "Mexican & Tex-Mex",  zone: "East Austin",          price: "$",   lunch: true,  dinner: true,  note: "" },
+  { id: 11, name: "El Chile Café y Cantina",         cuisine: "Mexican & Tex-Mex",  zone: "East Austin",          price: "$$",  lunch: true,  dinner: true,  note: "" },
+  { id: 12, name: "La Santa Barbacha",               cuisine: "Mexican & Tex-Mex",  zone: "East Austin",          price: "$",   lunch: true,  dinner: false, note: "Breakfast & Lunch only" },
+  { id: 13, name: "Bar Toti",                        cuisine: "Bistro & Southern",  zone: "East Austin",          price: "$$$", lunch: false, dinner: true,  note: "Dinner only" },
+  { id: 14, name: "Maudie's (Lake Austin Blvd)",     cuisine: "Mexican & Tex-Mex",  zone: "West / Tarrytown",     price: "$$",  lunch: true,  dinner: true,  note: "" },
+  { id: 15, name: "De Nada Cantina",                 cuisine: "Mexican & Tex-Mex",  zone: "East Austin",          price: "$$",  lunch: true,  dinner: true,  note: "" },
+  { id: 16, name: "Tiny Grocer Cafe",                cuisine: "Bistro & Southern",  zone: "Central / North Loop", price: "$$",  lunch: true,  dinner: true,  note: "" },
+  { id: 17, name: "Little Deli & Pizzeria",          cuisine: "Pizza & Italian",    zone: "Central / North Loop", price: "$",   lunch: true,  dinner: true,  note: "Closed Sun" },
+  { id: 18, name: "ThunderCloud Subs (Guadalupe)",   cuisine: "Deli & Sandwiches",  zone: "Downtown / Campus",    price: "$",   lunch: true,  dinner: true,  note: "" },
+  { id: 19, name: "Fresa's (9th & Lamar)",           cuisine: "Mexican & Tex-Mex",  zone: "West / Tarrytown",     price: "$$",  lunch: true,  dinner: true,  note: "Drive-thru / Patio" },
+  { id: 20, name: "Granny's Tacos",                  cuisine: "Mexican & Tex-Mex",  zone: "East Austin",          price: "$",   lunch: true,  dinner: true,  note: "Closes at 4pm Sun" },
+  { id: 21, name: "Nixta Taqueria",                  cuisine: "Mexican & Tex-Mex",  zone: "East Austin",          price: "$$",  lunch: true,  dinner: true,  note: "Lunch Fri–Sun only" },
+  { id: 22, name: "Scholz Garten",                   cuisine: "Burgers & American", zone: "Downtown / Campus",    price: "$$",  lunch: true,  dinner: true,  note: "Closed Mon" },
+  { id: 23, name: "Pool Burger",                     cuisine: "Burgers & American", zone: "West / Tarrytown",     price: "$$",  lunch: true,  dinner: true,  note: "" },
+  { id: 24, name: "Casa Colombia",                   cuisine: "Latin & Caribbean",  zone: "East Austin",          price: "$$",  lunch: true,  dinner: true,  note: "Closed Mon" },
+  { id: 25, name: "Clay Pit",                        cuisine: "Indian & Global",    zone: "Downtown / Campus",    price: "$$",  lunch: true,  dinner: true,  note: "" },
+  { id: 26, name: "Canje",                           cuisine: "Latin & Caribbean",  zone: "East Austin",          price: "$$$", lunch: false, dinner: true,  note: "Dinner only" },
+  { id: 28, name: "Kura Revolving Sushi",            cuisine: "Sushi",              zone: "Central / North Loop", price: "$$",  lunch: true,  dinner: true,  note: "" },
+  { id: 29, name: "Komé: Sushi Kitchen",             cuisine: "Sushi",              zone: "Central / North Loop", price: "$$",  lunch: true,  dinner: true,  note: "" },
+  { id: 30, name: "Hillside Farmacy",                cuisine: "Bistro & Southern",  zone: "East Austin",          price: "$$",  lunch: true,  dinner: true,  note: "Closed Mon–Tue" },
+  { id: 31, name: "Vic & Al's",                      cuisine: "Bistro & Southern",  zone: "East Austin",          price: "$$",  lunch: true,  dinner: true,  note: "" },
+  { id: 32, name: "Spread & Co.",                    cuisine: "Deli & Sandwiches",  zone: "East Austin",          price: "$$",  lunch: true,  dinner: true,  note: "Closes at 7pm (3pm Sun)" },
+  { id: 33, name: "Patrizi's (Manor Rd)",            cuisine: "Pizza & Italian",    zone: "East Austin",          price: "$$",  lunch: false, dinner: true,  note: "Dinner only / Patio" },
+  { id: 34, name: "Rockstar Bagels",                 cuisine: "Deli & Sandwiches",  zone: "East Austin",          price: "$",   lunch: true,  dinner: false, note: "Closes at 1pm (2pm wknd)" },
+  { id: 35, name: "Oseyo",                           cuisine: "Asian",              zone: "East Austin",          price: "$$$", lunch: true,  dinner: true,  note: "Closed Mon" },
+  { id: 36, name: "Fish Shop",                       cuisine: "Seafood",            zone: "East Austin",          price: "$$$", lunch: true,  dinner: true,  note: "Lunch Fri–Sun only" },
+  { id: 37, name: "Kemuri Tatsu-Ya",                 cuisine: "Asian",              zone: "East Austin",          price: "$$$", lunch: false, dinner: true,  note: "Dinner only" },
+  { id: 38, name: "Nando's PERi-PERi (Mueller)",     cuisine: "Indian & Global",    zone: "East Austin",          price: "$$",  lunch: true,  dinner: true,  note: "" },
+  { id: 39, name: "Torchy's Tacos (Mueller)",        cuisine: "Mexican & Tex-Mex",  zone: "East Austin",          price: "$",   lunch: true,  dinner: true,  note: "" },
+  { id: 40, name: "Lima Criolla",                    cuisine: "Latin & Caribbean",  zone: "Central / North Loop", price: "$$",  lunch: true,  dinner: true,  note: "" },
+  { id: 41, name: "Shu Shu's Asian Cuisine",         cuisine: "Asian",              zone: "Central / North Loop", price: "$",   lunch: true,  dinner: true,  note: "" },
+  { id: 42, name: "Allday Pizza (Tarrytown)",        cuisine: "Pizza & Italian",    zone: "West / Tarrytown",     price: "$$",  lunch: true,  dinner: true,  note: "Lunch Fri–Sun only" }
+  ]
+};
+/*DATA_END*/
+
+const LS_DATA = 'rr_data_v1';
+const LS_EXPORT = 'rr_last_export';
+let dataSavedAt = EMBEDDED.savedAt;
+
+function cloneList(list) { return JSON.parse(JSON.stringify(list)); }
+
+// Uses the browser's saved edits if they are newer than the list built into this file.
+function loadRestaurants() {
+  let list = cloneList(EMBEDDED.restaurants);
+  try {
+    const raw = localStorage.getItem(LS_DATA);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (saved && Array.isArray(saved.restaurants) && saved.savedAt > EMBEDDED.savedAt) {
+        list = saved.restaurants;
+        dataSavedAt = saved.savedAt;
+      }
+    }
+  } catch (e) { /* storage unavailable: use built-in list */ }
+  return list;
+}
+
+let RESTAURANTS = loadRestaurants();
+
+const $ = id => document.getElementById(id);
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+
+let currentMode = 'veto';
+let currentMeal = 'all';
+let filteredList = [];
+let recentIds = [];
+try { recentIds = JSON.parse(localStorage.getItem('family_dinner_recent') || '[]'); } catch (e) {}
+
+let allCuisines = [...new Set(RESTAURANTS.map(r => r.cuisine))].sort();
+let allZones = [...new Set(RESTAURANTS.map(r => r.zone))].sort();
+const allPrices = ["$", "$$", "$$$"];
+
+let selectedCuisines = new Set(allCuisines);
+let selectedZones = new Set(allZones);
+let selectedPrices = new Set(allPrices);
+
+let vetoedIds = new Set();
+let bracketRound = [];
+let bracketNextRound = [];
+let bracketIndex = 0;
+
+let step531 = 1;
+let pool531 = [];
+let selected531 = new Set();
+
+let isSpinning = false;
+let spinTimer = null;
+let winner = null;
+
+function getItems(ddId) {
+  return ddId === 'dd-cuisine' ? allCuisines : ddId === 'dd-zone' ? allZones : allPrices;
+}
+
+function getSet(ddId) {
+  return ddId === 'dd-cuisine' ? selectedCuisines : ddId === 'dd-zone' ? selectedZones : selectedPrices;
+}
+
+function setSetFor(ddId, s) {
+  if (ddId === 'dd-cuisine') selectedCuisines = s;
+  else if (ddId === 'dd-zone') selectedZones = s;
+  else selectedPrices = s;
+}
+
+function initFilters() {
+  rebuildMenus();
+  updateFilterButtonStyles();
+  applyFilters();
+  updateDirtyUI();
+}
+
+function rebuildMenus() {
+  buildCheckboxMenu('menu-cuisine', 'dd-cuisine');
+  buildCheckboxMenu('menu-zone', 'dd-zone');
+  buildCheckboxMenu('menu-price', 'dd-price');
+}
+
+function buildCheckboxMenu(menuId, ddId) {
+  const menu = document.getElementById(menuId);
+  const items = getItems(ddId);
+  const sel = getSet(ddId);
+  const actionsHtml = `
+    <div class="dropdown-actions">
+      <button type="button" class="bulk-btn" onclick="bulkToggleFilter('${ddId}', true)">Select All</button>
+      <button type="button" class="bulk-btn" onclick="bulkToggleFilter('${ddId}', false)">Deselect All</button>
+    </div>
+  `;
+  const itemsHtml = items.map((item, i) => `
+    <label class="dropdown-item">
+      <input type="checkbox" data-dd="${ddId}" data-idx="${i}" ${sel.has(item) ? 'checked' : ''}>
+      <span>${esc(item)}</span>
+    </label>
+  `).join('');
+  menu.innerHTML = actionsHtml + itemsHtml;
+}
+
+function bulkToggleFilter(ddId, selectAll) {
+  const menuId = ddId === 'dd-cuisine' ? 'menu-cuisine' : ddId === 'dd-zone' ? 'menu-zone' : 'menu-price';
+  setSetFor(ddId, selectAll ? new Set(getItems(ddId)) : new Set());
+  document.querySelectorAll(`#${menuId} input[type="checkbox"]`).forEach(cb => cb.checked = selectAll);
+  updateFilterButtonStyles();
+  applyFilters();
+}
+
+function toggleDropdown(id) {
+  document.querySelectorAll('.dropdown').forEach(dd => {
+    if (dd.id !== id) dd.classList.remove('open');
+  });
+  document.getElementById(id).classList.toggle('open');
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.dropdown')) {
+    document.querySelectorAll('.dropdown').forEach(dd => dd.classList.remove('open'));
+  }
+});
+
+document.addEventListener('change', (e) => {
+  const cb = e.target;
+  if (!cb.matches || !cb.matches('input[data-dd]')) return;
+  const ddId = cb.dataset.dd;
+  toggleFilterItem(ddId, getItems(ddId)[Number(cb.dataset.idx)], cb.checked);
+});
+
+function toggleFilterItem(ddId, value, isChecked) {
+  const targetSet = getSet(ddId);
+  if (isChecked) targetSet.add(value);
+  else targetSet.delete(value);
+  updateFilterButtonStyles();
+  applyFilters();
+}
+
+function updateFilterButtonStyles() {
+  document.querySelector('#dd-cuisine .pill-btn').classList.toggle('active-filter', selectedCuisines.size < allCuisines.length);
+  document.querySelector('#dd-zone .pill-btn').classList.toggle('active-filter', selectedZones.size < allZones.length);
+  document.querySelector('#dd-price .pill-btn').classList.toggle('active-filter', selectedPrices.size < allPrices.length);
+}
+
+function setMeal(meal) {
+  currentMeal = meal;
+  document.querySelectorAll('.seg-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.meal === meal);
+  });
+  applyFilters();
+}
+
+function resetAllFilters() {
+  currentMeal = 'all';
+  document.querySelectorAll('.seg-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.meal === 'all');
+  });
+  selectedCuisines = new Set(allCuisines);
+  selectedZones = new Set(allZones);
+  selectedPrices = new Set(allPrices);
+  document.getElementById('hide-recent-cb').checked = false;
+  document.querySelectorAll('.dropdown-menu input[type="checkbox"]').forEach(cb => cb.checked = true);
+  updateFilterButtonStyles();
+  applyFilters();
+}
+
+function applyFilters() {
+  const hideRecent = document.getElementById('hide-recent-cb').checked;
+  filteredList = RESTAURANTS.filter(r => {
+    if (currentMeal === 'lunch' && !r.lunch) return false;
+    if (currentMeal === 'dinner' && !r.dinner) return false;
+    if (!selectedCuisines.has(r.cuisine)) return false;
+    if (!selectedZones.has(r.zone)) return false;
+    if (!selectedPrices.has(r.price)) return false;
+    if (hideRecent && recentIds.includes(r.id)) return false;
+    return true;
+  });
+
+  resetModeState();
+  render();
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.mode === mode);
+  });
+  resetModeState();
+  render();
+}
+
+function resetModeState() {
+  if (spinTimer) {
+    clearTimeout(spinTimer);
+    spinTimer = null;
+  }
+  isSpinning = false;
+  winner = null;
+  vetoedIds.clear();
+
+  bracketRound = [...filteredList].sort(() => Math.random() - 0.5);
+  bracketNextRound = [];
+  bracketIndex = 0;
+
+  pool531 = [...filteredList];
+  selected531.clear();
+  if (pool531.length > 5) step531 = 1;
+  else if (pool531.length > 3) step531 = 2;
+  else step531 = 3;
+
+  const scroller = document.getElementById('scroll-area');
+  if (scroller) scroller.scrollTop = 0;
+}
+
+function renderMetaLine(r) {
+  return `
+    <div class="meta-line">
+      <span>${esc(r.cuisine)}</span>
+      <span>•</span>
+      <span>${esc(r.zone)}</span>
+      <span>•</span>
+      <span>${r.price}</span>
+      ${recentIds.includes(r.id) ? `<span class="badge-inline badge-recent">Recent</span>` : ''}
+      ${r.note ? `<span class="badge-inline badge-note">${esc(r.note)}</span>` : ''}
+    </div>
+  `;
+}
+
+function render() {
+  const statusEl = document.getElementById('status-line');
+  const scrollEl = document.getElementById('scroll-area');
+  const dockEl = document.getElementById('bottom-dock');
+
+  if (filteredList.length === 0) {
+    statusEl.innerHTML = '';
+    dockEl.innerHTML = '';
+    scrollEl.innerHTML = `<div class="empty-state">No spots match your current filters.<br>Try adjusting your meal, cuisine, or area selections.</div>`;
+    return;
+  }
+
+  if (isSpinning) {
+    return;
+  }
+
+  if (winner) {
+    statusEl.innerHTML = `<span>Decision locked in</span><button class="text-action" onclick="resetModeState(); render();">Start over</button>`;
+    dockEl.innerHTML = '';
+    renderWinner(scrollEl);
+    return;
+  }
+
+  if (filteredList.length === 1) {
+    winner = filteredList[0];
+    statusEl.innerHTML = `<span>Only one spot matches</span>`;
+    dockEl.innerHTML = '';
+    renderWinner(scrollEl);
+    return;
+  }
+
+  if (currentMode === 'veto') renderVetoMode(statusEl, scrollEl, dockEl);
+  else if (currentMode === 'bracket') renderBracketMode(statusEl, scrollEl, dockEl);
+  else if (currentMode === '531') render531Mode(statusEl, scrollEl, dockEl);
+}
+
+/* ================= MODE 1: VETO & SPIN ================= */
+function renderVetoMode(statusEl, scrollEl, dockEl) {
+  const survivors = filteredList.filter(r => !vetoedIds.has(r.id));
+  const canVetoMore = survivors.length > 2;
+
+  statusEl.innerHTML = `
+    <span>${canVetoMore ? `Tap to veto (${survivors.length} remaining)` : `Final 2 remaining — ready to spin`}</span>
+    ${vetoedIds.size > 0 ? `<button class="text-action" onclick="vetoedIds.clear(); render();">Undo vetoes</button>` : ''}
+  `;
+
+  scrollEl.innerHTML = `
+    <div class="card-stack">
+      ${filteredList.map(r => {
+        const isVetoed = vetoedIds.has(r.id);
+        return `
+          <div class="rest-card ${isVetoed ? 'eliminated' : ''}" onclick="toggleVeto(${r.id})">
+            <div class="rest-info">
+              <h3>${esc(r.name)}</h3>
+              ${renderMetaLine(r)}
+            </div>
+            <div class="card-indicator">${isVetoed ? '↺' : '✕'}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+
+  dockEl.innerHTML = `
+    <button class="btn-cta" onclick="spinSurvivors()">
+      Spin Between ${survivors.length} Spots
+    </button>
+  `;
+}
+
+function toggleVeto(id) {
+  if (vetoedIds.has(id)) {
+    vetoedIds.delete(id);
+  } else {
+    const survivors = filteredList.filter(r => !vetoedIds.has(r.id));
+    if (survivors.length <= 2) return;
+    vetoedIds.add(id);
+  }
+  render();
+}
+
+function spinSurvivors() {
+  if (isSpinning) return;
+  const survivors = filteredList.filter(r => !vetoedIds.has(r.id));
+  const finalWinner = survivors[Math.floor(Math.random() * survivors.length)];
+
+  isSpinning = true;
+  const statusEl = document.getElementById('status-line');
+  const scrollEl = document.getElementById('scroll-area');
+  const dockEl = document.getElementById('bottom-dock');
+
+  statusEl.innerHTML = `<span>Shuffling ${survivors.length} spots...</span>`;
+  dockEl.innerHTML = `<button class="btn-cta" disabled>Spinning...</button>`;
+  scrollEl.scrollTop = 0;
+
+  let step = 0;
+  const totalSteps = 16;
+  let lastIdx = -1;
+
+  function tick() {
+    let idx = Math.floor(Math.random() * survivors.length);
+    if (survivors.length > 1 && idx === lastIdx) {
+      idx = (idx + 1) % survivors.length;
+    }
+    lastIdx = idx;
+
+    const currentSpot = (step === totalSteps) ? finalWinner : survivors[idx];
+
+    scrollEl.innerHTML = `
+      <div class="roulette-stage">
+        <div class="roulette-label">Spinning the wheel</div>
+        <div class="roulette-slot tick">
+          <h2>${esc(currentSpot.name)}</h2>
+          ${renderMetaLine(currentSpot)}
+        </div>
+      </div>
+    `;
+
+    if (step >= totalSteps) {
+      spinTimer = setTimeout(() => {
+        isSpinning = false;
+        winner = finalWinner;
+        render();
+      }, 320);
+      return;
+    }
+
+    step++;
+    // Smooth deceleration curve: fast at start (~55ms), slowing down near the end (~260ms)
+    const progress = step / totalSteps;
+    const delay = Math.round(55 + Math.pow(progress, 2.4) * 210);
+    spinTimer = setTimeout(tick, delay);
+  }
+
+  tick();
+}
+
+/* ================= MODE 2: 1V1 BRACKET ================= */
+function renderBracketMode(statusEl, scrollEl, dockEl) {
+  dockEl.innerHTML = '';
+
+  if (bracketIndex >= bracketRound.length - 1) {
+    if (bracketIndex === bracketRound.length - 1) {
+      bracketNextRound.push(bracketRound[bracketIndex]);
+    }
+    if (bracketNextRound.length === 1) {
+      winner = bracketNextRound[0];
+      render();
+      return;
+    }
+    bracketRound = [...bracketNextRound];
+    bracketNextRound = [];
+    bracketIndex = 0;
+  }
+
+  const spotA = bracketRound[bracketIndex];
+  const spotB = bracketRound[bracketIndex + 1];
+  const matchNum = Math.floor(bracketIndex / 2) + 1;
+  const totalMatches = Math.floor(bracketRound.length / 2);
+
+  statusEl.innerHTML = `
+    <span>Match ${matchNum} of ${totalMatches} • ${bracketRound.length} left</span>
+    <button class="text-action" onclick="resetModeState(); render();">Restart</button>
+  `;
+
+  scrollEl.innerHTML = `
+    <div class="matchup-stack">
+      ${renderMatchupCard(spotA)}
+      <div class="vs-pill">VS</div>
+      ${renderMatchupCard(spotB)}
+    </div>
+  `;
+}
+
+function renderMatchupCard(r) {
+  return `
+    <div class="matchup-card" onclick="pickBracketWinner(${r.id})">
+      <h3>${esc(r.name)}</h3>
+      ${renderMetaLine(r)}
+    </div>
+  `;
+}
+
+function pickBracketWinner(id) {
+  const chosen = bracketRound.find(r => r.id === id);
+  bracketNextRound.push(chosen);
+  bracketIndex += 2;
+  render();
+}
+
+/* ================= MODE 3: 5 - 3 - 1 RULE ================= */
+function render531Mode(statusEl, scrollEl, dockEl) {
+  const targetCount = step531 === 1 ? 5 : step531 === 2 ? 3 : 1;
+  const personLabel = step531 === 1 ? "Person 1: Pick 5" : step531 === 2 ? "Person 2: Narrow to 3" : "Person 3: Pick winner";
+
+  statusEl.innerHTML = `
+    <span>${personLabel} (${selected531.size}/${targetCount})</span>
+    <button class="text-action" onclick="resetModeState(); render();">Restart</button>
+  `;
+
+  scrollEl.innerHTML = `
+    <div class="card-stack">
+      ${pool531.map(r => {
+        const isSel = selected531.has(r.id);
+        return `
+          <div class="rest-card ${isSel ? 'selected' : ''}" onclick="toggle531(${r.id}, ${targetCount})">
+            <div class="rest-info">
+              <h3>${esc(r.name)}</h3>
+              ${renderMetaLine(r)}
+            </div>
+            <div class="card-indicator">${isSel ? '✓' : ''}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+
+  dockEl.innerHTML = `
+    <button class="btn-cta" ${selected531.size !== targetCount ? 'disabled' : ''} onclick="advance531()">
+      ${step531 === 3 ? 'Reveal Winner' : 'Pass to Next Person'}
+    </button>
+  `;
+}
+
+function toggle531(id, maxAllowed) {
+  if (selected531.has(id)) {
+    selected531.delete(id);
+  } else {
+    if (maxAllowed === 1) selected531.clear();
+    if (selected531.size < maxAllowed) {
+      selected531.add(id);
+    }
+  }
+  render();
+}
+
+function advance531() {
+  const chosen = pool531.filter(r => selected531.has(r.id));
+  if (step531 === 3) {
+    winner = chosen[0];
+  } else {
+    pool531 = chosen;
+    selected531.clear();
+    step531++;
+  }
+  document.getElementById('scroll-area').scrollTop = 0;
+  render();
+}
+
+/* ================= WINNER SCREEN ================= */
+function renderWinner(scrollEl) {
+  const isMarked = recentIds.includes(winner.id);
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(winner.name + ' Austin TX')}`;
+
+  scrollEl.innerHTML = `
+    <div class="winner-sheet">
+      <div class="winner-eyebrow">Selected Spot</div>
+      <h2>${esc(winner.name)}</h2>
+      ${renderMetaLine(winner)}
+      <div class="winner-actions">
+        <a href="${mapsUrl}" target="_blank" class="btn-maps">Open in Google Maps</a>
+        <button class="btn-ghost ${isMarked ? 'marked' : ''}" onclick="toggleRecent(${winner.id})">
+          ${isMarked ? '✓ Marked as Visited Recently' : 'Mark as Visited Recently'}
+        </button>
+        <button class="btn-ghost" onclick="resetModeState(); render();">Start Over</button>
+      </div>
+    </div>
+  `;
+}
+
+function toggleRecent(id) {
+  if (recentIds.includes(id)) {
+    recentIds = recentIds.filter(item => item !== id);
+  } else {
+    recentIds.push(id);
+  }
+  persistRecents();
+  render();
+}
+
+/* ================= MANAGE SPOTS: ADD / EDIT / DELETE ================= */
+let manageSearch = '';
+let dialogAction = null;
+let toastTimer = null;
+
+function persistRecents() {
+  try { localStorage.setItem('family_dinner_recent', JSON.stringify(recentIds)); } catch (e) {}
+}
+
+function saveData() {
+  dataSavedAt = Math.max(Date.now(), dataSavedAt + 1);
+  try {
+    localStorage.setItem(LS_DATA, JSON.stringify({ savedAt: dataSavedAt, restaurants: RESTAURANTS }));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function isDirty() {
+  let lastExport = 0;
+  try { lastExport = Number(localStorage.getItem(LS_EXPORT)) || 0; } catch (e) {}
+  return dataSavedAt > Math.max(lastExport, EMBEDDED.savedAt);
+}
+
+function hintHtml(dirty) {
+  return 'Edits save automatically in this browser. Export an updated copy to keep it or share it.' +
+    (dirty ? ' <strong>You have changes that haven\u2019t been exported yet.</strong>' : '');
+}
+
+function updateDirtyUI() {
+  const dirty = isDirty();
+  const btn = $('manage-btn');
+  if (btn) btn.classList.toggle('dirty', dirty);
+  const hint = $('data-hint');
+  if (hint) hint.innerHTML = hintHtml(dirty);
+}
+
+function refreshCategories() {
+  const prevC = new Set(allCuisines);
+  const prevZ = new Set(allZones);
+  allCuisines = [...new Set(RESTAURANTS.map(r => r.cuisine))].sort();
+  allZones = [...new Set(RESTAURANTS.map(r => r.zone))].sort();
+  // keep existing filter choices; brand-new categories start selected
+  selectedCuisines = new Set(allCuisines.filter(c => !prevC.has(c) || selectedCuisines.has(c)));
+  selectedZones = new Set(allZones.filter(z => !prevZ.has(z) || selectedZones.has(z)));
+  rebuildMenus();
+  updateFilterButtonStyles();
+  applyFilters();
+  updateDirtyUI();
+}
+
+function commitChange(message) {
+  const ok = saveData();
+  refreshCategories();
+  toast(ok ? message : 'Not saved: browser storage is unavailable. Use Export to keep changes.');
+}
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+/* ---------- dialogs ---------- */
+function showDialog({ title, message, confirmLabel, danger, onConfirm }) {
+  dialogAction = onConfirm;
+  $('dialog-root').innerHTML = `
+    <div class="dialog-backdrop" onclick="closeDialog()">
+      <div class="dialog" onclick="event.stopPropagation()">
+        <h3>${esc(title)}</h3>
+        <p>${esc(message)}</p>
+        <div class="dialog-actions">
+          <button class="btn-ghost" onclick="closeDialog()">Cancel</button>
+          <button class="btn-primary ${danger ? 'danger' : ''}" onclick="runDialog()">${esc(confirmLabel)}</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function closeDialog() {
+  dialogAction = null;
+  $('dialog-root').innerHTML = '';
+}
+
+function runDialog() {
+  const fn = dialogAction;
+  closeDialog();
+  if (fn) fn();
+}
+
+/* ---------- manage sheet: list view ---------- */
+function openManage() {
+  manageSearch = '';
+  $('manage-root').classList.add('open');
+  renderManageList();
+}
+
+function closeManage() {
+  $('manage-root').classList.remove('open');
+  $('manage-root').innerHTML = '';
+}
+
+function mealBadge(r) {
+  if (r.lunch && r.dinner) return '';
+  return ' \u2022 ' + (r.lunch ? 'Lunch only' : 'Dinner only');
+}
+
+function renderManageList() {
+  $('manage-root').innerHTML = `
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h2>Manage Spots</h2>
+        <button class="head-btn strong" onclick="closeManage()">Done</button>
+      </div>
+      <div class="sheet-body">
+        <button class="btn-primary" onclick="renderForm(null)">+ Add Restaurant</button>
+        <input type="search" id="manage-search" class="field" placeholder="Search your spots\u2026"
+               value="${esc(manageSearch)}" oninput="onManageSearch(this.value)">
+        <div class="manage-count" id="manage-count"></div>
+        <div class="manage-rows" id="manage-rows"></div>
+
+        <div class="data-card">
+          <h3>Save &amp; share</h3>
+          <p class="hint" id="data-hint"></p>
+          <button class="btn-primary" onclick="exportHtml()">Export updated HTML</button>
+          <button class="btn-ghost" onclick="exportBackup()">Save data backup (.json)</button>
+          <button class="btn-ghost" onclick="$('import-file').click()">Import data backup\u2026</button>
+          <button class="btn-ghost danger-text" onclick="confirmRevert()">Revert to this file\u2019s original list</button>
+          <input type="file" id="import-file" accept=".json,application/json" class="hidden" onchange="importBackup(this)">
+        </div>
+      </div>
+    </div>`;
+  renderManageRows();
+  updateDirtyUI();
+}
+
+function onManageSearch(value) {
+  manageSearch = value;
+  renderManageRows();
+}
+
+function renderManageRows() {
+  const q = manageSearch.trim().toLowerCase();
+  const list = RESTAURANTS
+    .filter(r => !q || (r.name + ' ' + r.cuisine + ' ' + r.zone).toLowerCase().includes(q))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  $('manage-count').textContent = `${list.length} of ${RESTAURANTS.length} spots`;
+  $('manage-rows').innerHTML = list.length ? list.map(r => `
+    <div class="manage-row">
+      <div class="manage-info">
+        <div class="manage-name">${esc(r.name)}</div>
+        <div class="manage-meta">${esc(r.cuisine)} \u2022 ${esc(r.zone)} \u2022 ${esc(r.price)}${mealBadge(r)}</div>
+      </div>
+      <div class="manage-actions">
+        <button class="row-btn" onclick="renderForm(${r.id})">Edit</button>
+        <button class="row-btn danger" onclick="confirmDelete(${r.id})">Delete</button>
+      </div>
+    </div>`).join('') : `<div class="empty-state">No spots match your search.</div>`;
+}
+
+/* ---------- manage sheet: add / edit form ---------- */
+function categoryField(field, label, value) {
+  const items = field === 'cuisine' ? allCuisines : allZones;
+  const noItems = items.length === 0;
+  const noun = field === 'cuisine' ? 'cuisine' : 'neighborhood';
+  const options =
+    (!value && !noItems ? '<option value="" disabled selected>Select\u2026</option>' : '') +
+    items.map(i => `<option value="${esc(i)}" ${i === value ? 'selected' : ''}>${esc(i)}</option>`).join('') +
+    `<option value="__new__" ${noItems ? 'selected' : ''}>+ Add new ${noun}\u2026</option>`;
+  return `
+    <label class="field-label" for="f-${field}">${label}</label>
+    <select id="f-${field}" class="field" onchange="onCategoryChange('${field}')">${options}</select>
+    <input id="f-${field}-new" class="field ${noItems ? '' : 'hidden'}" type="text" maxlength="40"
+           autocomplete="off" placeholder="New ${noun} name">`;
+}
+
+function onCategoryChange(field) {
+  const isNew = $('f-' + field).value === '__new__';
+  const input = $('f-' + field + '-new');
+  input.classList.toggle('hidden', !isNew);
+  if (isNew) input.focus();
+}
+
+function renderForm(id) {
+  const editing = id != null ? RESTAURANTS.find(r => r.id === id) : null;
+  const r = editing || { name: '', cuisine: '', zone: '', price: '$$', lunch: true, dinner: true, note: '' };
+  const saveArg = editing ? editing.id : 'null';
+
+  $('manage-root').innerHTML = `
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <button class="head-btn" onclick="renderManageList()">Cancel</button>
+        <h2>${editing ? 'Edit Spot' : 'Add Spot'}</h2>
+        <button class="head-btn strong" onclick="saveForm(${saveArg})">Save</button>
+      </div>
+      <div class="sheet-body">
+        <label class="field-label" for="f-name">Name</label>
+        <input id="f-name" class="field" type="text" maxlength="80" autocomplete="off"
+               placeholder="e.g. Franklin Barbecue" value="${esc(r.name)}">
+
+        ${categoryField('cuisine', 'Cuisine type', r.cuisine)}
+        ${categoryField('zone', 'Neighborhood / Area', r.zone)}
+
+        <div class="field-label">Price</div>
+        <div class="price-seg">
+          ${allPrices.map(p => `
+            <label><input type="radio" name="f-price" value="${p}" ${p === r.price ? 'checked' : ''}><span>${p}</span></label>
+          `).join('')}
+        </div>
+
+        <div class="field-label">Serves</div>
+        <div class="meal-row">
+          <label class="check-chip"><input type="checkbox" id="f-lunch" ${r.lunch ? 'checked' : ''}><span>Lunch</span></label>
+          <label class="check-chip"><input type="checkbox" id="f-dinner" ${r.dinner ? 'checked' : ''}><span>Dinner</span></label>
+        </div>
+
+        <label class="field-label" for="f-note">Note (hours, closures \u2014 optional)</label>
+        <input id="f-note" class="field" type="text" maxlength="60" autocomplete="off"
+               placeholder="e.g. Closed Mon" value="${esc(r.note)}">
+
+        <div class="form-error" id="form-error"></div>
+        <button class="btn-primary" onclick="saveForm(${saveArg})">${editing ? 'Save Changes' : 'Add Restaurant'}</button>
+        ${editing ? `<button class="btn-ghost danger-text" onclick="confirmDelete(${editing.id})">Delete this spot</button>` : ''}
+      </div>
+    </div>`;
+}
+
+function readCategory(field) {
+  const noun = field === 'cuisine' ? 'cuisine' : 'neighborhood';
+  const selected = $('f-' + field).value;
+  if (selected === '__new__') {
+    const raw = $('f-' + field + '-new').value.replace(/\s+/g, ' ').trim();
+    if (!raw) return { error: `Type the name of the new ${noun}.` };
+    const existing = (field === 'cuisine' ? allCuisines : allZones).find(x => x.toLowerCase() === raw.toLowerCase());
+    return { value: existing || raw };
+  }
+  if (!selected) return { error: `Choose a ${noun}, or add a new one.` };
+  return { value: selected };
+}
+
+function saveForm(id) {
+  const fail = (msg) => {
+    const el = $('form-error');
+    el.textContent = msg;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+
+  const name = $('f-name').value.replace(/\s+/g, ' ').trim();
+  if (!name) return fail('Please enter a name.');
+  if (RESTAURANTS.some(r => r.id !== id && r.name.toLowerCase() === name.toLowerCase())) {
+    return fail('A spot with that name already exists. Add a location to tell them apart, e.g. "Name (Lamar)".');
+  }
+  const cuisine = readCategory('cuisine');
+  if (cuisine.error) return fail(cuisine.error);
+  const zone = readCategory('zone');
+  if (zone.error) return fail(zone.error);
+
+  const checked = document.querySelector('input[name="f-price"]:checked');
+  const price = checked ? checked.value : '$$';
+  const lunch = $('f-lunch').checked;
+  const dinner = $('f-dinner').checked;
+  if (!lunch && !dinner) return fail('Pick at least one meal: lunch or dinner.');
+  const note = $('f-note').value.trim();
+
+  const fields = { name, cuisine: cuisine.value, zone: zone.value, price, lunch, dinner, note };
+  if (id != null) {
+    Object.assign(RESTAURANTS.find(r => r.id === id), fields);
+  } else {
+    const nextId = RESTAURANTS.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+    RESTAURANTS.push({ id: nextId, ...fields });
+  }
+
+  // make sure the saved spot isn't hidden by an existing filter
+  selectedCuisines.add(fields.cuisine);
+  selectedZones.add(fields.zone);
+  selectedPrices.add(fields.price);
+
+  commitChange(id != null ? 'Changes saved' : 'Spot added');
+  renderManageList();
+}
+
+function confirmDelete(id) {
+  const r = RESTAURANTS.find(x => x.id === id);
+  if (!r) return;
+  showDialog({
+    title: 'Delete this spot?',
+    message: `\u201C${r.name}\u201D will be removed from your list.`,
+    confirmLabel: 'Delete',
+    danger: true,
+    onConfirm: () => {
+      RESTAURANTS = RESTAURANTS.filter(x => x.id !== id);
+      recentIds = recentIds.filter(x => x !== id);
+      persistRecents();
+      commitChange('Spot deleted');
+      renderManageList();
+    }
+  });
+}
+
+/* ---------- export / import ---------- */
+const DATA_START = '/*' + 'DATA_START' + '*/';
+const DATA_END = '/*' + 'DATA_END' + '*/';
+const DATA_RE = new RegExp('/\\*' + 'DATA_START' + '\\*/[\\s\\S]*?/\\*' + 'DATA_END' + '\\*/');
+
+function safeJson(o) {
+  return JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+}
+
+function buildDataBlock() {
+  const lines = RESTAURANTS.map(r => '    ' + safeJson(r));
+  return DATA_START + '\nconst EMBEDDED = {\n  savedAt: ' + dataSavedAt +
+         ',\n  restaurants: [\n' + lines.join(',\n') + '\n  ]\n};\n' + DATA_END;
+}
+
+function buildExportHtml() {
+  const clone = document.documentElement.cloneNode(true);
+  // strip anything the page generated at runtime so the copy starts clean
+  clone.querySelectorAll('[data-dyn]').forEach(el => {
+    el.innerHTML = '';
+    el.classList.remove('open', 'show');
+  });
+  clone.querySelectorAll('.dropdown.open').forEach(el => el.classList.remove('open'));
+  clone.querySelectorAll('.active-filter').forEach(el => el.classList.remove('active-filter'));
+  clone.querySelectorAll('.dirty').forEach(el => el.classList.remove('dirty'));
+  clone.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.meal === 'all'));
+  clone.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === 'veto'));
+
+  const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+  if (!DATA_RE.test(html)) throw new Error('data block not found');
+  const block = buildDataBlock();
+  return html.replace(DATA_RE, () => block); // function form: prices contain "$"
+}
+
+function stamp() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+async function deliverFile(filename, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  try {
+    if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.share) {
+      const file = new File([blob], filename, { type: mime });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: filename });
+        return 'shared';
+      }
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return 'cancelled';
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return 'downloaded';
+}
+
+function markExported() {
+  try { localStorage.setItem(LS_EXPORT, String(dataSavedAt)); } catch (e) {}
+  updateDirtyUI();
+}
+
+async function exportHtml() {
+  let html;
+  try {
+    html = buildExportHtml();
+  } catch (e) {
+    toast('Export failed: could not read this page\u2019s source.');
+    return;
+  }
+  const result = await deliverFile('restaurant-roulette-' + stamp() + '.html', html, 'text/html');
+  if (result !== 'cancelled') {
+    markExported();
+    toast(result === 'shared' ? 'Export ready' : 'Saved to your downloads');
+  }
+}
+
+async function exportBackup() {
+  const payload = {
+    app: 'restaurant-roulette',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    restaurants: RESTAURANTS,
+    recentIds: recentIds
+  };
+  const result = await deliverFile('restaurant-roulette-backup-' + stamp() + '.json',
+                                   JSON.stringify(payload, null, 2), 'application/json');
+  if (result !== 'cancelled') toast(result === 'shared' ? 'Backup ready' : 'Backup saved to your downloads');
+}
+
+function normalizeList(arr) {
+  if (!Array.isArray(arr)) throw new Error('not a list');
+  const used = new Set();
+  let nextId = 1 + arr.reduce((m, r) => Math.max(m, r && Number.isFinite(r.id) ? r.id : 0), 0);
+  const out = [];
+  for (const r of arr) {
+    if (!r || typeof r !== 'object') continue;
+    const name = typeof r.name === 'string' ? r.name.trim() : '';
+    const cuisine = typeof r.cuisine === 'string' ? r.cuisine.trim() : '';
+    const zone = typeof r.zone === 'string' ? r.zone.trim() : '';
+    if (!name || !cuisine || !zone) continue;
+    const id = Number.isFinite(r.id) && !used.has(r.id) ? r.id : nextId++;
+    used.add(id);
+    let lunch = r.lunch !== false;
+    let dinner = r.dinner !== false;
+    if (!lunch && !dinner) { lunch = true; dinner = true; }
+    out.push({
+      id, name, cuisine, zone,
+      price: allPrices.includes(r.price) ? r.price : '$$',
+      lunch, dinner,
+      note: typeof r.note === 'string' ? r.note.trim() : ''
+    });
+  }
+  return out;
+}
+
+function importBackup(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let data, list;
+    try {
+      data = JSON.parse(reader.result);
+      list = normalizeList(Array.isArray(data) ? data : data.restaurants);
+      if (!list.length) throw new Error('empty');
+    } catch (e) {
+      toast('That file isn\u2019t a valid backup.');
+      return;
+    }
+    showDialog({
+      title: 'Replace your list?',
+      message: `This backup has ${list.length} spots. It will replace the ${RESTAURANTS.length} spots currently in the app.`,
+      confirmLabel: 'Replace',
+      danger: true,
+      onConfirm: () => {
+        RESTAURANTS = list;
+        const savedRecents = Array.isArray(data.recentIds) ? data.recentIds : recentIds;
+        recentIds = savedRecents.filter(rid => list.some(r => r.id === rid));
+        persistRecents();
+        commitChange('Backup imported');
+        renderManageList();
+      }
+    });
+  };
+  reader.onerror = () => toast('Couldn\u2019t read that file.');
+  reader.readAsText(file);
+}
+
+function confirmRevert() {
+  showDialog({
+    title: 'Revert to original list?',
+    message: 'This discards the edits saved in this browser and goes back to the list that is built into this file.',
+    confirmLabel: 'Revert',
+    danger: true,
+    onConfirm: () => {
+      RESTAURANTS = cloneList(EMBEDDED.restaurants);
+      dataSavedAt = EMBEDDED.savedAt;
+      try { localStorage.removeItem(LS_DATA); } catch (e) {}
+      recentIds = recentIds.filter(rid => RESTAURANTS.some(r => r.id === rid));
+      persistRecents();
+      refreshCategories();
+      renderManageList();
+      toast('Reverted to original list');
+    }
+  });
+}
+
+// Offline support: only active when the page is served from a web address (not a local file)
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+initFilters();
+</script>
+</body>
+</html>
